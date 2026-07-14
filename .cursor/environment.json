@@ -1,10 +1,18 @@
 {
+  "name": "cursor-cloud-agent-default-workspace",
   "install": "npm install",
   "start": "npm run dev -- --host 0.0.0.0 --port 5173",
+  "ports": [
+    {
+      "name": "Vite dev server",
+      "port": 5173
+    }
+  ],
   "terminals": [
     {
       "name": "dev",
-      "command": "npm run dev -- --host 0.0.0.0 --port 5173"
+      "command": "npm run dev -- --host 0.0.0.0 --port 5173",
+      "description": "Starts the Harbor Vite + React demo on port 5173"
     }
   ]
 }
