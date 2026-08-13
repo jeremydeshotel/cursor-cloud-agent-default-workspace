@@ -1,0 +1,15 @@
+# Local sector map. MarketMetricInfo has no sector field.
+AAPL: technology
+MSFT: technology
+NVDA: technology
+AMZN: consumer_discretionary
+META: communication
+GOOGL: communication
+SPY: broad_market
+QQQ: technology
+IWM: broad_market
+XLE: energy
+XLF: financials
+XLU: utilities
+GLD: commodities
+SLV: commodities

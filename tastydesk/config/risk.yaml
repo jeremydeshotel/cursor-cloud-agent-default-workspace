@@ -1,0 +1,47 @@
+plugins:
+  - short_put
+  - wheel
+  - credit_spread
+  - pmcc
+
+max_contracts_per_order: 5
+max_contracts_per_underlying: 4
+max_notional_per_order: 50000
+duplicate_expiry_window_days: 7
+
+bp_warn: 0.50
+bp_hard: 0.70
+max_underlying_bp_pct: 0.15
+max_sector_bp_pct: 0.25
+
+dd_warn: 0.10
+dd_hard: 0.15
+net_liq_time_back: "1m"
+
+earnings_blackout_days: 7
+min_liquidity_rating: 2
+iv_rank_min: 0.30
+div_ex_warn_days: 2
+allow_cash_settled_premium: true
+
+short_premium:
+  dte_min: 21
+  dte_max: 45
+  delta_max: 0.30
+
+manage:
+  dte_warn: 21
+  dte_hard: 7
+  delta_warn: 0.25
+  delta_challenge: 0.40
+  close_warn: 0.50
+
+credit_spread:
+  max_loss_per_contract: 500
+  allow_call_spreads: false
+
+pmcc:
+  long_dte_min: 300
+  short_dte_min: 21
+  short_dte_max: 45
+  short_delta_max: 0.30

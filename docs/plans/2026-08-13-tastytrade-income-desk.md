@@ -652,13 +652,7 @@ Poll/stream positions; fire roll / close / assignment / DTE / delta / 50% credit
 
 Plugins emit `ProposedTicket`; gateway **always** `place_order(..., dry_run=True)`; Ticket preview; human confirm persists intent; **no live send**. Optional analyst LLM ranks. OCO/OTO/OTOCO only if explicitly enabled in config.
 
-### Phase 5 — Isolated auto (later gated milestone — not in the first build)
 
-1. Paper: `PaperSession` + `temporary_account` / dedicated paper account; `FillBehavior`; same playbooks; same risk engine.
-2. Tiny live caps on **`config.isolated_account_id`** (second account number). Never from the LLM. Kill switch, post-trade `AlertStreamer.listen(PlacedOrder)`, daily notional/contract caps.
-3. Official sandbox is **not** the rehearsal environment.
-
----
 
 ## 11. Testing
 

@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}Positions / Campaigns — tastydesk{% endblock %}
+{% block body %}
+{% if state.empty %}
+  <p class="empty">No snapshot yet. Run <code>tastydesk seed-demo</code> or <code>tastydesk snapshot</code>.</p>
+{% else %}
+<h1>Positions</h1>
+<p class="note">Marks and Greeks are from the last snapshot. Short option captured % uses average open vs mark.</p>
+<table>
+  <thead>
+    <tr>
+      <th>Symbol</th>
+      <th>Und</th>
+      <th>Qty</th>
+      <th>Dir</th>
+      <th>DTE</th>
+      <th>Delta</th>
+      <th>Avg open</th>
+      <th>Mark</th>
+      <th>Captured</th>
+      <th>Open mark P/L</th>
+      <th>Campaign</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for row in state.positions %}
+    <tr>
+      <td class="mono">{{ row.position.symbol }}</td>
+      <td>{{ row.position.underlying_symbol }}</td>
+      <td class="num">{{ row.position.quantity }}</td>
+      <td>{{ row.position.quantity_direction }}</td>
+      <td class="num">{{ row.dte if row.dte is not none else "—" }}</td>
+      <td class="num">{{ row.delta if row.delta is not none else "—" }}</td>
+      <td class="num">{{ row.position.average_open_price }}</td>
+      <td class="num">{{ row.position.display_mark }}</td>
+      <td class="num">{% if row.captured is not none %}{{ "%.0f"|format(row.captured * 100) }}%{% else %}—{% endif %}</td>
+      <td class="num">{{ row.mark_pnl }}</td>
+      <td>{% if row.campaign %}{{ row.campaign.id }} ({{ row.campaign.strategy_plugin }}){% else %}—{% endif %}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+<h1>Campaigns</h1>
+<p class="note">A campaign is open → rolls → close or assignment → covered calls. Reconstructed from transaction history (broker order-chain REST is not available).</p>
+{% for camp in state.campaigns %}
+<details class="campaign" {% if camp.status != "closed" %}open{% endif %}>
+  <summary>
+    <span class="mono">{{ camp.underlying_symbol }}</span>
+    <span>{{ camp.strategy_plugin }}</span>
+    <span>{{ camp.status }}</span>
+    <span>realized cash {{ camp.realized_cash }}</span>
+    <span>opening credit {{ camp.opening_credit }}</span>
+  </summary>
+  <table>
+    <thead>
+      <tr><th>When</th><th>Event</th><th>Action</th><th>Symbol</th><th>Qty</th><th>Price</th><th>Net</th></tr>
+    </thead>
+    <tbody>
+      {% for ev in camp.events %}
+      <tr>
+        <td class="mono">{{ ev.executed_at.isoformat()[:16] }}</td>
+        <td>{{ ev.event_type }}</td>
+        <td>{{ ev.action or "—" }}</td>
+        <td class="mono">{{ ev.symbol or "—" }}</td>
+        <td class="num">{{ ev.quantity if ev.quantity is not none else "—" }}</td>
+        <td class="num">{{ ev.price if ev.price is not none else "—" }}</td>
+        <td class="num">{{ ev.net_value }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</details>
+{% endfor %}
+{% endif %}
+{% endblock %}
