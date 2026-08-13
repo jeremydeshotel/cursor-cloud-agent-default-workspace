@@ -1,0 +1,8 @@
+{
+  "case": "fifth_short_contract_same_underlying",
+  "open_short_qty": "4",
+  "additional": "1",
+  "underlying": "AAPL",
+  "expected_rule_id": "max_contracts_underlying",
+  "expected_severity": "hard_block"
+}

@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Alerts — tastydesk{% endblock %}
+{% block body %}
+<h1>Alerts</h1>
+<p class="note">Roll / close / assignment / DTE / delta / captured-premium warnings. Alerts never send orders.</p>
+{% if not alerts %}
+  <p class="empty">No alerts on this snapshot.</p>
+{% else %}
+<table>
+  <thead>
+    <tr>
+      <th>Kind</th>
+      <th>Severity</th>
+      <th>Symbol</th>
+      <th>Message</th>
+      <th></th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for item in alerts %}
+    <tr class="{{ item.severity }}">
+      <td class="mono">{{ item.kind }}</td>
+      <td>{{ item.severity }}</td>
+      <td class="mono">{{ item.symbol or item.underlying_symbol or "—" }}</td>
+      <td>{{ item.message }}</td>
+      <td>
+        {% if item.acked %}
+          acked
+        {% else %}
+        <form method="post" action="/alerts/{{ item.id }}/ack">
+          <button class="btn" type="submit">Ack</button>
+        </form>
+        {% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+{% endblock %}

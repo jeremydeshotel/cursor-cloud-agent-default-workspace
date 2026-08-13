@@ -1,0 +1,10 @@
+# Local watchlist. Synced to tastytrade PrivateWatchlist only when OAuth is present.
+name: tastydesk
+symbols:
+  - AAPL
+  - MSFT
+  - NVDA
+  - QQQ
+  - SPY
+  - IWM
+  - XLF

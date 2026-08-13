@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}Ticket preview — tastydesk{% endblock %}
+{% block body %}
+{% if not ticket %}
+  <p class="empty">Ticket not found.</p>
+{% else %}
+<h1>Ticket preview</h1>
+<p class="note">Limit sign convention: positive = credit, negative = debit. Broker order id stays empty on dry-run.</p>
+<table>
+  <tbody>
+    <tr><th>Id</th><td class="mono">{{ ticket.ticket_id }}</td></tr>
+    <tr><th>Plugin</th><td class="mono">{{ ticket.strategy_plugin }}</td></tr>
+    <tr><th>Intent</th><td class="mono">{{ ticket.intent }}</td></tr>
+    <tr><th>Underlying</th><td>{{ ticket.underlying_symbol }}</td></tr>
+    <tr><th>Limit</th><td class="num">{{ ticket.limit_price or "—" }}</td></tr>
+    <tr><th>TIF</th><td>{{ ticket.time_in_force }}</td></tr>
+    <tr><th>Analyst</th><td>{{ ticket.analyst_stance or "—" }} (rank {{ ticket.analyst_rank or "—" }})</td></tr>
+    <tr><th>Hard block</th><td>{{ "yes" if ticket.risk.hard_block else "no" }}</td></tr>
+    <tr><th>Dry-run</th><td class="mono">{{ ticket.dry_run.status }}</td></tr>
+    <tr><th>BP effect</th><td class="mono">{{ ticket.dry_run.buying_power_effect }}</td></tr>
+    <tr><th>Broker order id</th><td class="mono">{{ ticket.dry_run.broker_order_id }}</td></tr>
+    <tr><th>Confirmed</th><td class="mono">{{ ticket.confirmed_at or "not confirmed" }}</td></tr>
+  </tbody>
+</table>
+
+<h1>Legs</h1>
+<table>
+  <thead><tr><th>Action</th><th>Symbol</th><th>Qty</th><th>Type</th></tr></thead>
+  <tbody>
+    {% for leg in ticket.legs %}
+    <tr>
+      <td>{{ leg.action }}</td>
+      <td class="mono">{{ leg.symbol }}</td>
+      <td class="num">{{ leg.quantity }}</td>
+      <td>{{ leg.instrument_type }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+<h1>Risk findings</h1>
+<table>
+  <thead><tr><th>Severity</th><th>Rule</th><th>Message</th></tr></thead>
+  <tbody>
+    {% for item in ticket.risk.findings %}
+    <tr class="{{ item.severity }}">
+      <td>{{ item.severity }}</td>
+      <td class="mono">{{ item.rule_id }}</td>
+      <td>{{ item.message }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+<div class="actions">
+  {% if ticket.confirmed_at %}
+    <span class="pill off">intent stored</span>
+  {% else %}
+  <form method="post" action="/tickets/{{ ticket.ticket_id }}/confirm">
+    <button class="btn" type="submit">Confirm intent (persist only)</button>
+  </form>
+  {% endif %}
+  <button class="btn" type="button" disabled title="Live send is off until Phase 5">Send disabled</button>
+</div>
+<p class="note">Confirm does not call <code>place_order</code>. Send is disabled.</p>
+{% if ticket.notes %}
+<ul class="note">
+  {% for note in ticket.notes %}
+  <li>{{ note }}</li>
+  {% endfor %}
+</ul>
+{% endif %}
+{% endif %}
+{% endblock %}

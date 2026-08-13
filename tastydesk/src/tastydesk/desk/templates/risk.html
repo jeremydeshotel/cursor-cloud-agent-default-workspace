@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Risk — tastydesk{% endblock %}
+{% block body %}
+<h1>Risk findings</h1>
+<p class="note">Deterministic rules only. A hard block is not overridden by commentary. Live sends stay off.</p>
+{% if state.empty %}
+  <p class="empty">No snapshot yet.</p>
+{% else %}
+<p>
+  <span class="pill kill">{{ state.hard_blocks|length }} hard block</span>
+  <span class="pill warn">{{ state.warns|length }} warn</span>
+</p>
+<table>
+  <thead>
+    <tr><th>Severity</th><th>Rule</th><th>Message</th><th>Actual</th><th>Threshold</th></tr>
+  </thead>
+  <tbody>
+    {% for item in state.findings %}
+    <tr class="{{ item.severity }}">
+      <td>{{ item.severity }}</td>
+      <td class="mono">{{ item.rule_id }}</td>
+      <td>{{ item.message }}</td>
+      <td class="mono">{{ item.actual }}</td>
+      <td class="mono">{{ item.threshold }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% if not state.findings %}
+<p class="empty">No findings on this snapshot.</p>
+{% endif %}
+{% endif %}
+{% endblock %}

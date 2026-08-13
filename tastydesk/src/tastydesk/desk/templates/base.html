@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}tastydesk{% endblock %}</title>
+  <link rel="stylesheet" href="/static/desk.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">tastydesk</div>
+    <nav>
+      <a href="/" class="{% if active == 'positions' %}on{% endif %}">Positions / Campaigns</a>
+      <a href="/risk" class="{% if active == 'risk' %}on{% endif %}">Risk</a>
+      <a href="/alerts" class="{% if active == 'alerts' %}on{% endif %}">Alerts</a>
+      <a href="/screener" class="{% if active == 'screener' %}on{% endif %}">Screener</a>
+      <a href="/tickets" class="{% if active == 'tickets' %}on{% endif %}">Tickets</a>
+    </nav>
+    <div class="flags">
+      <span class="pill off">live sends off</span>
+      {% if state.kill_switch %}
+      <span class="pill kill">kill switch</span>
+      {% endif %}
+      <span class="acct">{{ state.account_number or "no account" }}</span>
+    </div>
+  </header>
+  {% if state.kill_switch %}
+  <div class="banner">Kill switch is engaged. Live sends stay off. Confirm stores intent only.</div>
+  {% endif %}
+  <section class="metrics">
+    <div><label>Net liq</label><b>{{ state.net_liquidating_value if state.net_liquidating_value is not none else "—" }}</b></div>
+    <div><label>Deriv BP</label><b>{{ state.derivative_buying_power if state.derivative_buying_power is not none else "—" }}</b></div>
+    <div><label>BP used</label><b>{{ state.used_derivative_buying_power if state.used_derivative_buying_power is not none else "—" }}</b></div>
+    <div><label>BP usage</label><b>{% if state.bp_usage is not none %}{{ "%.0f"|format(state.bp_usage * 100) }}%{% else %}—{% endif %}</b></div>
+    <div><label>Net delta</label><b>{{ state.net_delta }}</b></div>
+    <div><label>Snapshot</label><b>{{ state.source }} {{ state.taken_at[:19] if state.taken_at else "none" }}</b></div>
+  </section>
+  <main>
+    {% block body %}{% endblock %}
+  </main>
+  <footer>
+    Premium captured and campaign cash-flow are descriptive process stats, not a promised return.
+    {% if state.source == "demo" %} Demo book — not a live brokerage snapshot.{% endif %}
+  </footer>
+</body>
+</html>

@@ -1,0 +1,10 @@
+account_id: DEMO0001
+poll_seconds: 30
+host: 127.0.0.1
+port: 8477
+live_sends: false
+use_oco_on_entry: false
+db_path: data/tastydesk.db
+roll_gap_days: 3
+is_test_session: false
+kill_switch_path: config/kill.switch

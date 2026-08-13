@@ -1,0 +1,22 @@
+use_oco_on_entry: false
+
+short_put:
+  dte_min: 21
+  dte_max: 45
+  delta_max: 0.30
+
+wheel:
+  dte_min: 21
+  dte_max: 45
+  delta_max: 0.30
+
+credit_spread:
+  dte_min: 21
+  dte_max: 45
+  delta_max: 0.30
+
+pmcc:
+  long_dte_min: 300
+  short_dte_min: 21
+  short_dte_max: 45
+  short_delta_max: 0.30

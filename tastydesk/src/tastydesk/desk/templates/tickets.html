@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Tickets — tastydesk{% endblock %}
+{% block body %}
+<h1>Proposed tickets</h1>
+<p class="note">Plugins emit tickets. The gateway always dry-runs. Confirm stores intent only. Send stays off.</p>
+{% if not tickets %}
+  <p class="empty">No tickets. Run <code>tastydesk refresh</code> after a snapshot.</p>
+{% else %}
+<table>
+  <thead>
+    <tr>
+      <th>Rank</th>
+      <th>Stance</th>
+      <th>Intent</th>
+      <th>Plugin</th>
+      <th>Und</th>
+      <th>Hard block</th>
+      <th>Dry-run</th>
+      <th>Confirmed</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for ticket in tickets %}
+    <tr class="{% if ticket.risk.hard_block %}hard_block{% endif %}">
+      <td class="num">{{ ticket.analyst_rank or "—" }}</td>
+      <td>{{ ticket.analyst_stance or "—" }}</td>
+      <td class="mono"><a href="/tickets/{{ ticket.ticket_id }}">{{ ticket.intent }}</a></td>
+      <td class="mono">{{ ticket.strategy_plugin }}</td>
+      <td>{{ ticket.underlying_symbol }}</td>
+      <td>{{ "yes" if ticket.risk.hard_block else "no" }}</td>
+      <td class="mono">{{ ticket.dry_run.status }}</td>
+      <td class="mono">{{ ticket.confirmed_at[:19] if ticket.confirmed_at else "—" }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,45 @@
+[project]
+name = "tastydesk"
+version = "0.1.0"
+description = "Local tastytrade options-income copilot desk (Phases 1–4; live sends off)"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "tastytrade>=13.2.3",
+    "fastapi>=0.115",
+    "jinja2>=3.1",
+    "uvicorn[standard]>=0.32",
+    "pydantic>=2.10",
+    "pydantic-settings>=2.7",
+    "pyyaml>=6.0",
+    "python-dotenv>=1.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.3",
+    "pytest-asyncio>=0.25",
+    "httpx>=0.28",
+]
+
+[project.scripts]
+tastydesk = "tastydesk.cli:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+tastydesk = [
+    "db/schema.sql",
+    "desk/templates/*.html",
+    "desk/static/*",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+pythonpath = ["src"]
