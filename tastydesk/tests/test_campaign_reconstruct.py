@@ -36,6 +36,38 @@ def test_rolled_put_is_one_campaign():
     assert {e.transaction_id for e in camp.events} == {101, 102, 103}
 
 
+def test_btc_without_roll_closes_campaign():
+    history = [
+        txn(
+            id=1,
+            executed_at=datetime(2026, 1, 2, tzinfo=timezone.utc),
+            symbol="AAPL  260120P00180000",
+            instrument_type="Equity Option",
+            underlying_symbol="AAPL",
+            action="Sell to Open",
+            quantity=Decimal("1"),
+            price=Decimal("1.00"),
+            net_value=Decimal("100"),
+        ),
+        txn(
+            id=2,
+            executed_at=datetime(2026, 1, 5, tzinfo=timezone.utc),
+            symbol="AAPL  260120P00180000",
+            instrument_type="Equity Option",
+            underlying_symbol="AAPL",
+            action="Buy to Close",
+            quantity=Decimal("1"),
+            price=Decimal("0.20"),
+            net_value=Decimal("-20"),
+        ),
+    ]
+    camps = reconstruct_campaigns(history, roll_gap_days=3)
+    assert len(camps) == 1
+    assert camps[0].status == "closed"
+    assert camps[0].realized_cash == Decimal("80")
+    assert camps[0].closed_at is not None
+
+
 def test_assignment_converts_to_wheel():
     camps = reconstruct_campaigns(demo_transactions(), roll_gap_days=3)
     msft = [c for c in camps if c.underlying_symbol == "MSFT"]
@@ -47,6 +79,9 @@ def test_assignment_converts_to_wheel():
     kinds = [e.event_type for e in camp.events]
     assert "assignment" in kinds
     assert "cc_open" in kinds
+    assert camp.share_avg_price == Decimal("400")
+    assert camp.effective_basis == Decimal("395.10")
+    assert camp.realized_cash == Decimal("-39510")
 
 
 def test_new_campaign_after_roll_gap():
@@ -88,3 +123,8 @@ def test_new_campaign_after_roll_gap():
     camps = reconstruct_campaigns(history, roll_gap_days=3)
     aapl = [c for c in camps if c.underlying_symbol == "AAPL"]
     assert len(aapl) == 2
+    first, second = aapl
+    assert first.status == "closed"
+    assert first.closed_at is not None
+    assert second.status == "open"
+    assert second.opening_credit == Decimal("110")

@@ -45,6 +45,10 @@ async def fetch_history(session: Session, account: Account) -> list[TransactionR
     return [_txn(item) for item in raw]
 
 
+async def order_buying_power_effect(session: Session, account: Account, order: Any) -> Any:
+    return await account.get_order_buying_power_effect(session, order)
+
+
 def _dt(value: datetime | None) -> datetime:
     if value is None:
         return datetime.now(timezone.utc)

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import time
 from pathlib import Path
 
 from fastapi.testclient import TestClient
@@ -60,6 +61,43 @@ def test_desk_pages_and_copy(config):
 
     health = client.get("/health")
     assert health.json()["live_sends"] is False
+
+    open_alerts = [a for a in store.list_alerts() if not a.acked]
+    assert open_alerts
+    ack = client.post(f"/alerts/{open_alerts[0].id}/ack", follow_redirects=False)
+    assert ack.status_code == 303
+    assert store.list_alerts()[0].acked or any(a.acked for a in store.list_alerts())
+
+    tickets = store.list_tickets("DEMO0001")
+    assert tickets
+    ticket_id = tickets[0]["ticket_id"]
+    preview = client.get(f"/tickets/{ticket_id}")
+    assert preview.status_code == 200
+    assert "send disabled" in preview.text.lower()
+    confirm = client.post(f"/tickets/{ticket_id}/confirm", follow_redirects=False)
+    assert confirm.status_code == 303
+    stored = store.get_ticket(ticket_id)
+    assert stored is not None
+    assert stored["confirmed_at"]
+    assert stored["dry_run"]["broker_order_id"] is None
+    audit = store.list_audit()
+    assert any(row["action"] == "confirm_intent" for row in audit)
+    assert all(row["broker_order_id"] is None for row in audit)
+
+
+def test_roll_ticket_dry_run_under_eight_seconds(config):
+    store = default_store(config)
+    seed_demo(store, roll_gap_days=config.roll_gap_days)
+    started = time.perf_counter()
+    counts = asyncio.run(refresh_derived(config, store))
+    elapsed = time.perf_counter() - started
+    assert counts["tickets"] > 0
+    tickets = store.list_tickets("DEMO0001")
+    rolls = [t for t in tickets if t["intent"] == "roll"]
+    assert rolls
+    assert rolls[0]["dry_run"]["buying_power_effect"]
+    assert rolls[0]["dry_run"]["broker_order_id"] is None
+    assert elapsed < 8
 
 
 def test_templates_have_no_yield_promises():

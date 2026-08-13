@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from tastytrade.instruments import Option
+from tastytrade.instruments import NestedOptionChain, Option
 from tastytrade.session import Session
 
 from tastydesk.db.models import OptionMetaRow, PositionRow
@@ -57,3 +57,7 @@ async def fetch_option_meta(
             )
         )
     return rows
+
+
+async def fetch_nested_chain(session: Session, symbol: str) -> list[NestedOptionChain]:
+    return await NestedOptionChain.get(session, symbol)

@@ -47,7 +47,7 @@ def main(argv: list[str] | None = None) -> None:
         if store.latest_snapshot_id() is None:
             seed_demo(store, roll_gap_days=config.roll_gap_days)
         asyncio.run(refresh_derived(config, store))
-        app = create_app(config, store)
+        app = create_app(config, store, enable_poll=True)
         uvicorn.run(app, host=config.host, port=config.port, log_level="info")
         return
 

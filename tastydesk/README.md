@@ -25,7 +25,7 @@ Put live OAuth values in `.env` only when you want `tastydesk snapshot`. Never c
 
 ```bash
 tastydesk seed-demo    # load golden book + alerts/screener/tickets
-tastydesk serve        # http://127.0.0.1:8477
+tastydesk serve        # http://127.0.0.1:8477 (polls the book on `poll_seconds`)
 tastydesk refresh      # rebuild alerts, screener, dry-run tickets
 tastydesk snapshot     # read-only pull of live book (requires credentials)
 pytest                 # offline; does not call the broker

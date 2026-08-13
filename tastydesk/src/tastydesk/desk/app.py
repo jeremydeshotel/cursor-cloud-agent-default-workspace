@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+import asyncio
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, Request
@@ -8,6 +11,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 from tastydesk.config import DeskConfig, load_config
+from tastydesk.desk.poll import poll_book
 from tastydesk.desk.routes_alerts import ack_alert, alerts_page
 from tastydesk.desk.routes_positions import positions_page
 from tastydesk.desk.routes_risk import risk_page
@@ -20,10 +24,31 @@ TEMPLATES_DIR = Path(__file__).parent / "templates"
 STATIC_DIR = Path(__file__).parent / "static"
 
 
-def create_app(config: DeskConfig | None = None, store: BookStore | None = None) -> FastAPI:
+def create_app(
+    config: DeskConfig | None = None,
+    store: BookStore | None = None,
+    *,
+    enable_poll: bool = False,
+) -> FastAPI:
     cfg = config or load_config()
     book = store or default_store(cfg)
-    app = FastAPI(title="tastydesk", docs_url=None, redoc_url=None)
+
+    @asynccontextmanager
+    async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+        task: asyncio.Task[None] | None = None
+        if enable_poll:
+            task = asyncio.create_task(poll_book(cfg, book))
+        try:
+            yield
+        finally:
+            if task is not None:
+                task.cancel()
+                try:
+                    await task
+                except asyncio.CancelledError:
+                    pass
+
+    app = FastAPI(title="tastydesk", docs_url=None, redoc_url=None, lifespan=lifespan)
     app.state.config = cfg
     app.state.store = book
     templates = Jinja2Templates(directory=str(TEMPLATES_DIR))

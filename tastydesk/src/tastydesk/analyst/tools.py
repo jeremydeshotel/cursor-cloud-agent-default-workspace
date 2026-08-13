@@ -19,16 +19,17 @@ def get_desk_snapshot(ctx: RiskContext, store: BookStore) -> dict[str, Any]:
 
 
 def get_campaign(store: BookStore, campaign_id: str) -> dict[str, Any] | None:
-    for camp in store.load_campaigns(""):
-        if camp.id == campaign_id:
-            return {
-                "id": camp.id,
-                "underlying": camp.underlying_symbol,
-                "status": camp.status,
-                "realized_cash": str(camp.realized_cash),
-                "events": [e.event_type for e in camp.events],
-            }
-    return None
+    camp = store.get_campaign(campaign_id)
+    if camp is None:
+        return None
+    return {
+        "id": camp.id,
+        "underlying": camp.underlying_symbol,
+        "status": camp.status,
+        "realized_cash": str(camp.realized_cash),
+        "effective_basis": None if camp.effective_basis is None else str(camp.effective_basis),
+        "events": [e.event_type for e in camp.events],
+    }
 
 
 def get_risk_findings(ctx: RiskContext) -> list[dict[str, Any]]:

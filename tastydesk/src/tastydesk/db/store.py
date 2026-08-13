@@ -467,6 +467,17 @@ class BookStore:
             camps.append(camp)
         return camps
 
+    def get_campaign(self, campaign_id: str) -> CampaignRow | None:
+        row = self.conn.execute(
+            "SELECT account_number FROM campaigns WHERE id = ?", (campaign_id,)
+        ).fetchone()
+        if row is None:
+            return None
+        for camp in self.load_campaigns(row["account_number"]):
+            if camp.id == campaign_id:
+                return camp
+        return None
+
     def replace_alerts(self, snapshot_id: int, alerts: list[Any]) -> None:
         self.conn.execute("DELETE FROM alerts WHERE snapshot_id = ?", (snapshot_id,))
         for alert in alerts:

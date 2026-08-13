@@ -12,7 +12,7 @@ from tastydesk.occ import parse_occ
 from tastydesk.plugins.base import ManageContext
 from tastydesk.plugins.registry import get_plugin
 from tastydesk.risk.engine import RiskContext
-from tastydesk.screener.scan import scan_local
+from tastydesk.screener.scan import scan_watchlist
 
 
 def risk_context_from_book(config: DeskConfig, book: dict) -> RiskContext:
@@ -99,7 +99,7 @@ async def refresh_derived(
     ctx = risk_context_from_book(config, book)
     alerts = run_alerts(ctx, book["campaigns"], book["position_campaigns"], snapshot_id)
     store.replace_alerts(snapshot_id, alerts)
-    screener = scan_local(config, store)
+    screener = await scan_watchlist(config, store)
     tickets = propose_from_book(config, book)
     tickets.extend(get_plugin("short_put").screen_entry(screener, ctx.account_number))
     tickets.extend(get_plugin("credit_spread").screen_entry(screener, ctx.account_number))

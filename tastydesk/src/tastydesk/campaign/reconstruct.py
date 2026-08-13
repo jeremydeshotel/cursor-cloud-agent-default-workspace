@@ -79,6 +79,7 @@ def reconstruct_campaigns(
     remaining: list[CampaignRow] = []
     for books in live.values():
         for camp in books:
+            _close_unrolled_btc(camp)
             _finalize_pnl(camp.row)
             remaining.append(camp.row)
     remaining.extend(closed)
@@ -215,6 +216,19 @@ def _close_finished(books: list[_LiveCampaign], closed: list[CampaignRow]) -> No
     books[:] = still
 
 
+def _close_unrolled_btc(camp: _LiveCampaign) -> None:
+    """After history ends, a BTC with no replacement STO is a close, not an open roll."""
+    if (
+        camp.short_put_qty == 0
+        and camp.short_call_qty == 0
+        and camp.row.shares_qty == 0
+        and camp.row.status == "open"
+        and camp.last_put_btc_at is not None
+    ):
+        camp.row.status = "closed"
+        camp.row.closed_at = camp.last_put_btc_at
+
+
 def _new_campaign(
     txn: TransactionRow,
     underlying: str,
@@ -257,11 +271,15 @@ def _add_event(
 
 def _finalize_pnl(row: CampaignRow) -> None:
     row.realized_cash = sum((e.net_value for e in row.events), Decimal("0"))
-    if row.share_avg_price is not None and row.shares_qty > 0:
-        share_cost = row.share_avg_price * row.shares_qty
-        row.effective_basis = share_cost - row.realized_cash
-    elif row.shares_qty == 0:
+    if row.shares_qty <= 0:
         row.effective_basis = None
+        return
+    premium = sum(
+        (e.net_value for e in row.events if e.event_type != "assignment"),
+        Decimal("0"),
+    )
+    share_cost = (row.share_avg_price or Decimal("0")) * row.shares_qty
+    row.effective_basis = (share_cost - premium) / row.shares_qty
 
 
 def campaign_mark_pnl(
