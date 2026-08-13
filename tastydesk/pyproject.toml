@@ -1,7 +1,7 @@
 [project]
 name = "tastydesk"
 version = "0.1.0"
-description = "Local tastytrade options-income copilot desk (read-only Phase 1)"
+description = "Local tastytrade options-income copilot desk (Phases 1–4; live sends off)"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [

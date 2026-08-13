@@ -549,7 +549,7 @@ def rule_gateway_live_disabled() -> list[Finding]:
         finding(
             "gateway_live_disabled",
             "hard_block",
-            "Live sends are off in Phase 1.",
+            "Live sends are off. Live placement is unreachable in this build.",
             inputs={"live_sends": False},
             threshold=False,
             actual=False,

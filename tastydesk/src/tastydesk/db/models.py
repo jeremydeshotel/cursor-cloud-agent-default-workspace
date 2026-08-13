@@ -20,6 +20,13 @@ EventType = Literal[
 ]
 Severity = Literal["hard_block", "warn"]
 InstrumentKind = Literal["Equity Option", "Equity"]
+AlertKind = Literal["roll", "close", "assignment", "dte", "delta", "credit_captured"]
+TicketIntent = Literal["open", "roll", "close", "cc_open", "cc_close"]
+OrderKind = Literal["Limit", "Market"]
+TimeInForce = Literal["Day", "GTC"]
+LegAction = Literal["Buy to Open", "Buy to Close", "Sell to Open", "Sell to Close"]
+DryRunStatus = Literal["not_run", "ok", "broker_rejected_dry_run"]
+AnalystStance = Literal["prefer", "acceptable", "avoid"]
 
 
 def dec(value: Any, default: str = "0") -> Decimal:
@@ -224,3 +231,37 @@ class TicketDraft:
     short_delta: Decimal | None = None
     is_cash_settled: bool = False
     max_loss: Decimal | None = None
+
+
+@dataclass
+class AlertRow:
+    id: str
+    snapshot_id: int | None
+    account_number: str
+    kind: AlertKind
+    severity: Severity
+    message: str
+    symbol: str | None = None
+    underlying_symbol: str | None = None
+    campaign_id: str | None = None
+    inputs: dict[str, Any] = field(default_factory=dict)
+    acked: bool = False
+    created_at: datetime | None = None
+
+
+@dataclass
+class ScreenerRow:
+    underlying_symbol: str
+    roc_source: str
+    option_symbol: str | None = None
+    long_symbol: str | None = None
+    strategy_plugin: StrategyPlugin | None = None
+    dte: int | None = None
+    delta: Decimal | None = None
+    iv_rank: Decimal | None = None
+    liquidity_rating: int | None = None
+    earnings_expected_report_date: date | None = None
+    credit: Decimal | None = None
+    roc_estimate: Decimal | None = None
+    scanned_at: datetime | None = None
+    raw: dict[str, Any] = field(default_factory=dict)

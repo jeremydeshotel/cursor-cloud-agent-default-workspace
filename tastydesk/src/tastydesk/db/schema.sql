@@ -183,3 +183,68 @@ CREATE TABLE IF NOT EXISTS audit_log (
     dry_run INTEGER,
     broker_order_id INTEGER
 );
+
+CREATE TABLE IF NOT EXISTS alerts (
+    id TEXT PRIMARY KEY,
+    snapshot_id INTEGER,
+    account_number TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    severity TEXT NOT NULL,
+    symbol TEXT,
+    underlying_symbol TEXT,
+    campaign_id TEXT,
+    message TEXT NOT NULL,
+    inputs_json TEXT NOT NULL,
+    acked INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL,
+    UNIQUE (snapshot_id, kind, symbol)
+);
+
+CREATE TABLE IF NOT EXISTS watchlists (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL UNIQUE,
+    source TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS watchlist_entries (
+    watchlist_id INTEGER NOT NULL,
+    symbol TEXT NOT NULL,
+    PRIMARY KEY (watchlist_id, symbol),
+    FOREIGN KEY (watchlist_id) REFERENCES watchlists(id)
+);
+
+CREATE TABLE IF NOT EXISTS screener_rows (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    scanned_at TEXT NOT NULL,
+    underlying_symbol TEXT NOT NULL,
+    option_symbol TEXT,
+    long_symbol TEXT,
+    strategy_plugin TEXT,
+    dte INTEGER,
+    delta TEXT,
+    iv_rank TEXT,
+    liquidity_rating INTEGER,
+    earnings_expected_report_date TEXT,
+    credit TEXT,
+    roc_estimate TEXT,
+    roc_source TEXT NOT NULL,
+    raw_json TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS tickets (
+    ticket_id TEXT PRIMARY KEY,
+    account_number TEXT NOT NULL,
+    strategy_plugin TEXT NOT NULL,
+    intent TEXT NOT NULL,
+    campaign_id TEXT,
+    underlying_symbol TEXT NOT NULL,
+    payload_json TEXT NOT NULL,
+    hard_block INTEGER NOT NULL,
+    dry_run_status TEXT NOT NULL,
+    broker_order_id INTEGER,
+    confirmed_at TEXT,
+    created_at TEXT NOT NULL,
+    analyst_stance TEXT,
+    analyst_rank INTEGER
+);

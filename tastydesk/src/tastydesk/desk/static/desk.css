@@ -69,6 +69,20 @@ tr.warn td { color: var(--warn); }
 .campaign { background: var(--panel); border: 1px solid var(--line); margin: 0.5rem 0; padding: 0.5rem 0.75rem; }
 .campaign summary { cursor: pointer; display: flex; gap: 1rem; }
 code { color: var(--accent); }
+.actions { display: flex; gap: 0.75rem; align-items: center; margin: 1rem 0; }
+.btn {
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--line);
+  padding: 0.35rem 0.7rem;
+  border-radius: 4px;
+  cursor: pointer;
+}
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+a { color: var(--accent); }
 @media (max-width: 1100px) {
   .metrics { grid-template-columns: repeat(3, 1fr); }
 }

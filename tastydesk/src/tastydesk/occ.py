@@ -29,6 +29,17 @@ class ParsedOccupancy:
         return self.option_type == "C"
 
 
+def format_occ(root: str, expiration: date, option_type: str, strike: Decimal) -> str:
+    """OCC-2010 symbol with a 6-character root pad (tastytrade spacing)."""
+    put_call = option_type.upper()
+    if put_call not in {"P", "C"}:
+        raise ValueError(f"option_type must be P or C, got {option_type}")
+    root_pad = root.upper().ljust(6)[:6]
+    yymmdd = expiration.strftime("%y%m%d")
+    strike_int = int((strike * Decimal("1000")).quantize(Decimal("1")))
+    return f"{root_pad}{yymmdd}{put_call}{strike_int:08d}"
+
+
 def parse_occ(symbol: str) -> ParsedOccupancy | None:
     compact = symbol.replace(" ", "").upper()
     match = OCC_RE.match(compact)

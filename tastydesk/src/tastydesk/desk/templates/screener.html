@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Screener — tastydesk{% endblock %}
+{% block body %}
+<h1>Screener</h1>
+<p class="note">Watchlist names with IV rank, liquidity, earnings, candidate delta/DTE, and ROC. ROC labeled <code>local_estimate</code> is not broker buying-power and is not a return target.</p>
+<p class="note">Watchlist: {% if watchlist %}{{ watchlist | join(", ") }}{% else %}(empty){% endif %}. Broker <code>PrivateWatchlist</code> sync runs only when OAuth is present.</p>
+{% if not rows %}
+  <p class="empty">No screener rows. Run <code>tastydesk seed-demo</code> or <code>tastydesk refresh</code>.</p>
+{% else %}
+<table>
+  <thead>
+    <tr>
+      <th>Und</th>
+      <th>Plugin</th>
+      <th>Option</th>
+      <th>DTE</th>
+      <th>Delta</th>
+      <th>IV rank</th>
+      <th>Liq</th>
+      <th>Earnings</th>
+      <th>Credit</th>
+      <th>ROC</th>
+      <th>ROC source</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for row in rows %}
+    <tr>
+      <td>{{ row.underlying }}</td>
+      <td class="mono">{{ row.plugin or "—" }}</td>
+      <td class="mono">{{ row.option or "—" }}</td>
+      <td class="num">{{ row.dte if row.dte is not none else "—" }}</td>
+      <td class="num">{{ row.delta if row.delta is not none else "—" }}</td>
+      <td class="num">{{ row.iv_rank if row.iv_rank is not none else "—" }}</td>
+      <td class="num">{{ row.liquidity if row.liquidity is not none else "—" }}</td>
+      <td class="mono">{{ row.earnings or "—" }}</td>
+      <td class="num">{{ row.credit if row.credit is not none else "—" }}</td>
+      <td class="num">{{ row.roc_estimate if row.roc_estimate is not none else "—" }}</td>
+      <td class="mono">{{ row.roc_source }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+{% endblock %}

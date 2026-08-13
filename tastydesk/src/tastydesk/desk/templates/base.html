@@ -12,6 +12,9 @@
     <nav>
       <a href="/" class="{% if active == 'positions' %}on{% endif %}">Positions / Campaigns</a>
       <a href="/risk" class="{% if active == 'risk' %}on{% endif %}">Risk</a>
+      <a href="/alerts" class="{% if active == 'alerts' %}on{% endif %}">Alerts</a>
+      <a href="/screener" class="{% if active == 'screener' %}on{% endif %}">Screener</a>
+      <a href="/tickets" class="{% if active == 'tickets' %}on{% endif %}">Tickets</a>
     </nav>
     <div class="flags">
       <span class="pill off">live sends off</span>
@@ -22,7 +25,7 @@
     </div>
   </header>
   {% if state.kill_switch %}
-  <div class="banner">Kill switch is engaged. Phase 1 is read-only and does not send orders.</div>
+  <div class="banner">Kill switch is engaged. Live sends stay off. Confirm stores intent only.</div>
   {% endif %}
   <section class="metrics">
     <div><label>Net liq</label><b>{{ state.net_liquidating_value if state.net_liquidating_value is not none else "—" }}</b></div>

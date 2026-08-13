@@ -11,11 +11,37 @@ from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
+DEFAULT_ENV = """# Local desk secrets — never commit this file.
+TT_SECRET=
+TT_REFRESH=
+TASTYDESK_ACCOUNT_ID=DEMO0001
+TASTYDESK_KILL=0
+TASTYDESK_DEMO=1
+TASTYDESK_CONFIG_DIR=
+TASTYDESK_DB_PATH=
+ANALYST_API_KEY=
+"""
+
+
 def project_root() -> Path:
     override = os.environ.get("TASTYDESK_ROOT")
     if override:
         return Path(override).resolve()
     return Path(__file__).resolve().parents[2]
+
+
+def ensure_env_file(root: Path | None = None) -> Path:
+    """Create `.env` from `.env.example` (or demo defaults) when the file is missing."""
+    base = root or project_root()
+    env_path = base / ".env"
+    if env_path.exists():
+        return env_path
+    example = base / ".env.example"
+    if example.exists():
+        env_path.write_text(example.read_text(encoding="utf-8"), encoding="utf-8")
+    else:
+        env_path.write_text(DEFAULT_ENV, encoding="utf-8")
+    return env_path
 
 
 def config_dir() -> Path:
@@ -44,6 +70,7 @@ class EnvSettings(BaseSettings):
     kill: bool = Field(default=False, validation_alias="TASTYDESK_KILL")
     demo: bool = Field(default=False, validation_alias="TASTYDESK_DEMO")
     db_path: str | None = Field(default=None, validation_alias="TASTYDESK_DB_PATH")
+    analyst_api_key: str | None = Field(default=None, validation_alias="ANALYST_API_KEY")
 
 
 @dataclass
@@ -53,6 +80,7 @@ class DeskConfig:
     host: str
     port: int
     live_sends: bool
+    use_oco_on_entry: bool
     db_path: Path
     roll_gap_days: int
     is_test_session: bool
@@ -64,6 +92,7 @@ class DeskConfig:
     tt_refresh: str | None
     kill_env: bool
     demo: bool
+    analyst_api_key: str | None = None
     extra: dict[str, Any] = field(default_factory=dict)
 
     @property
@@ -74,7 +103,7 @@ class DeskConfig:
 def load_config(root: Path | None = None) -> DeskConfig:
     if root is not None:
         os.environ["TASTYDESK_ROOT"] = str(root)
-    load_dotenv(project_root() / ".env", override=False)
+    load_dotenv(ensure_env_file(project_root()), override=False)
     env = EnvSettings()
     cfg_dir = config_dir()
     desk = _load_yaml(cfg_dir / "desk.yaml")
@@ -99,6 +128,7 @@ def load_config(root: Path | None = None) -> DeskConfig:
         host=str(desk.get("host") or "127.0.0.1"),
         port=int(desk.get("port") or 8477),
         live_sends=bool(desk.get("live_sends")),
+        use_oco_on_entry=bool(desk.get("use_oco_on_entry") or plugins.get("use_oco_on_entry")),
         db_path=db_path,
         roll_gap_days=int(desk.get("roll_gap_days") or 3),
         is_test_session=bool(desk.get("is_test_session")),
@@ -110,4 +140,6 @@ def load_config(root: Path | None = None) -> DeskConfig:
         tt_refresh=env.tt_refresh,
         kill_env=bool(env.kill),
         demo=bool(env.demo),
+        analyst_api_key=env.analyst_api_key or None,
+        extra={"use_oco_on_entry": bool(desk.get("use_oco_on_entry"))},
     )

@@ -1,3 +1,5 @@
+use_oco_on_entry: false
+
 short_put:
   dte_min: 21
   dte_max: 45

@@ -1,1 +1,1 @@
-"""Read-only tastytrade adapter. Phase 1 never sends broker orders."""
+"""tastytrade adapter. Writes go only through gateway.dry_run with dry_run=True."""

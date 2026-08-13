@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import uuid
 from datetime import date, datetime, timezone
 from decimal import Decimal
 from pathlib import Path
@@ -10,6 +11,7 @@ from tastydesk.campaign.graph import attach_positions
 from tastydesk.campaign.reconstruct import reconstruct_campaigns
 from tastydesk.db.migrate import init_db
 from tastydesk.db.models import (
+    AlertRow,
     BalanceRow,
     CampaignEventRow,
     CampaignRow,
@@ -18,6 +20,7 @@ from tastydesk.db.models import (
     OptionMetaRow,
     PositionRow,
     QuoteRow,
+    ScreenerRow,
     TradingStatusRow,
     TransactionRow,
     dec,
@@ -463,6 +466,278 @@ class BookStore:
             ]
             camps.append(camp)
         return camps
+
+    def replace_alerts(self, snapshot_id: int, alerts: list[Any]) -> None:
+        self.conn.execute("DELETE FROM alerts WHERE snapshot_id = ?", (snapshot_id,))
+        for alert in alerts:
+            self.conn.execute(
+                """
+                INSERT INTO alerts (
+                    id, snapshot_id, account_number, kind, severity, symbol,
+                    underlying_symbol, campaign_id, message, inputs_json, acked, created_at
+                ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)
+                """,
+                (
+                    alert.id,
+                    snapshot_id,
+                    alert.account_number,
+                    alert.kind,
+                    alert.severity,
+                    alert.symbol,
+                    alert.underlying_symbol,
+                    alert.campaign_id,
+                    alert.message,
+                    _dumps(alert.inputs),
+                    int(alert.acked),
+                    _dt(alert.created_at) or datetime.now(timezone.utc).isoformat(),
+                ),
+            )
+        self.conn.commit()
+
+    def list_alerts(self, *, include_acked: bool = True) -> list[AlertRow]:
+        sql = "SELECT * FROM alerts ORDER BY created_at DESC, id"
+        params: tuple[Any, ...] = ()
+        if not include_acked:
+            sql = "SELECT * FROM alerts WHERE acked = 0 ORDER BY created_at DESC, id"
+        rows = []
+        for row in self.conn.execute(sql, params):
+            rows.append(
+                AlertRow(
+                    id=row["id"],
+                    snapshot_id=row["snapshot_id"],
+                    account_number=row["account_number"],
+                    kind=row["kind"],
+                    severity=row["severity"],
+                    message=row["message"],
+                    symbol=row["symbol"],
+                    underlying_symbol=row["underlying_symbol"],
+                    campaign_id=row["campaign_id"],
+                    inputs=json.loads(row["inputs_json"]),
+                    acked=bool(row["acked"]),
+                    created_at=parse_dt(row["created_at"]),
+                )
+            )
+        return rows
+
+    def ack_alert(self, alert_id: str) -> None:
+        self.conn.execute("UPDATE alerts SET acked = 1 WHERE id = ?", (alert_id,))
+        self.conn.commit()
+
+    def upsert_watchlist(self, name: str, source: str, symbols: list[str]) -> None:
+        now = datetime.now(timezone.utc).isoformat()
+        self.conn.execute(
+            """
+            INSERT INTO watchlists (name, source, updated_at) VALUES (?, ?, ?)
+            ON CONFLICT(name) DO UPDATE SET source = excluded.source, updated_at = excluded.updated_at
+            """,
+            (name, source, now),
+        )
+        row = self.conn.execute("SELECT id FROM watchlists WHERE name = ?", (name,)).fetchone()
+        watchlist_id = int(row["id"])
+        self.conn.execute("DELETE FROM watchlist_entries WHERE watchlist_id = ?", (watchlist_id,))
+        for symbol in symbols:
+            self.conn.execute(
+                "INSERT INTO watchlist_entries (watchlist_id, symbol) VALUES (?, ?)",
+                (watchlist_id, symbol.upper()),
+            )
+        self.conn.commit()
+
+    def list_watchlist_symbols(self, name: str = "tastydesk") -> list[str]:
+        row = self.conn.execute("SELECT id FROM watchlists WHERE name = ?", (name,)).fetchone()
+        if row is None:
+            return []
+        return [
+            r["symbol"]
+            for r in self.conn.execute(
+                "SELECT symbol FROM watchlist_entries WHERE watchlist_id = ? ORDER BY symbol",
+                (int(row["id"]),),
+            )
+        ]
+
+    def replace_screener(self, rows: list[Any]) -> None:
+        self.conn.execute("DELETE FROM screener_rows")
+        for item in rows:
+            scanned = item.scanned_at or datetime.now(timezone.utc)
+            self.conn.execute(
+                """
+                INSERT INTO screener_rows (
+                    scanned_at, underlying_symbol, option_symbol, long_symbol, strategy_plugin,
+                    dte, delta, iv_rank, liquidity_rating, earnings_expected_report_date,
+                    credit, roc_estimate, roc_source, raw_json
+                ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+                """,
+                (
+                    scanned.isoformat() if isinstance(scanned, datetime) else str(scanned),
+                    item.underlying_symbol,
+                    item.option_symbol,
+                    item.long_symbol,
+                    item.strategy_plugin,
+                    item.dte,
+                    None if item.delta is None else str(item.delta),
+                    None if item.iv_rank is None else str(item.iv_rank),
+                    item.liquidity_rating,
+                    None
+                    if item.earnings_expected_report_date is None
+                    else item.earnings_expected_report_date.isoformat(),
+                    None if item.credit is None else str(item.credit),
+                    None if item.roc_estimate is None else str(item.roc_estimate),
+                    item.roc_source,
+                    _dumps(item.raw),
+                ),
+            )
+        self.conn.commit()
+
+    def list_screener(self) -> list[ScreenerRow]:
+        out: list[ScreenerRow] = []
+        for row in self.conn.execute("SELECT * FROM screener_rows ORDER BY underlying_symbol, id"):
+            out.append(
+                ScreenerRow(
+                    underlying_symbol=row["underlying_symbol"],
+                    roc_source=row["roc_source"],
+                    option_symbol=row["option_symbol"],
+                    long_symbol=row["long_symbol"],
+                    strategy_plugin=row["strategy_plugin"],
+                    dte=row["dte"],
+                    delta=None if row["delta"] is None else dec(row["delta"]),
+                    iv_rank=None if row["iv_rank"] is None else dec(row["iv_rank"]),
+                    liquidity_rating=row["liquidity_rating"],
+                    earnings_expected_report_date=None
+                    if row["earnings_expected_report_date"] is None
+                    else date.fromisoformat(row["earnings_expected_report_date"]),
+                    credit=None if row["credit"] is None else dec(row["credit"]),
+                    roc_estimate=None if row["roc_estimate"] is None else dec(row["roc_estimate"]),
+                    scanned_at=parse_dt(row["scanned_at"]),
+                    raw=json.loads(row["raw_json"]),
+                )
+            )
+        return out
+
+    def replace_unconfirmed_tickets(self, account_number: str, tickets: list[Any]) -> None:
+        self.conn.execute(
+            "DELETE FROM tickets WHERE account_number = ? AND confirmed_at IS NULL",
+            (account_number,),
+        )
+        for ticket in tickets:
+            self.upsert_ticket(ticket, commit=False)
+        self.conn.commit()
+
+    def upsert_ticket(self, ticket: Any, *, commit: bool = True) -> None:
+        payload = ticket.to_json() if hasattr(ticket, "to_json") else ticket
+        if not isinstance(payload, dict):
+            payload = dict(payload)
+        self.conn.execute(
+            """
+            INSERT INTO tickets (
+                ticket_id, account_number, strategy_plugin, intent, campaign_id,
+                underlying_symbol, payload_json, hard_block, dry_run_status,
+                broker_order_id, confirmed_at, created_at, analyst_stance, analyst_rank
+            ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+            ON CONFLICT(ticket_id) DO UPDATE SET
+                payload_json = excluded.payload_json,
+                hard_block = excluded.hard_block,
+                dry_run_status = excluded.dry_run_status,
+                broker_order_id = excluded.broker_order_id,
+                analyst_stance = excluded.analyst_stance,
+                analyst_rank = excluded.analyst_rank
+            """,
+            (
+                payload["ticket_id"],
+                payload["account_number"],
+                payload["strategy_plugin"],
+                payload["intent"],
+                payload.get("campaign_id"),
+                payload["underlying_symbol"],
+                _dumps(payload),
+                int(bool(payload.get("risk", {}).get("hard_block"))),
+                payload.get("dry_run", {}).get("status", "not_run"),
+                payload.get("dry_run", {}).get("broker_order_id"),
+                payload.get("confirmed_at"),
+                payload["created_at"],
+                payload.get("analyst_stance"),
+                payload.get("analyst_rank"),
+            ),
+        )
+        if commit:
+            self.conn.commit()
+
+    def list_tickets(self, account_number: str | None = None) -> list[dict[str, Any]]:
+        sql = "SELECT * FROM tickets ORDER BY created_at DESC"
+        params: tuple[Any, ...] = ()
+        if account_number:
+            sql = "SELECT * FROM tickets WHERE account_number = ? ORDER BY created_at DESC"
+            params = (account_number,)
+        return [json.loads(row["payload_json"]) for row in self.conn.execute(sql, params)]
+
+    def get_ticket(self, ticket_id: str) -> dict[str, Any] | None:
+        row = self.conn.execute(
+            "SELECT payload_json FROM tickets WHERE ticket_id = ?", (ticket_id,)
+        ).fetchone()
+        if row is None:
+            return None
+        return json.loads(row["payload_json"])
+
+    def confirm_ticket(self, ticket_id: str) -> dict[str, Any] | None:
+        payload = self.get_ticket(ticket_id)
+        if payload is None:
+            return None
+        confirmed = datetime.now(timezone.utc).isoformat()
+        payload["confirmed_at"] = confirmed
+        self.conn.execute(
+            "UPDATE tickets SET confirmed_at = ?, payload_json = ? WHERE ticket_id = ?",
+            (confirmed, _dumps(payload), ticket_id),
+        )
+        self.conn.commit()
+        return payload
+
+    def write_audit(
+        self,
+        *,
+        actor: str,
+        action: str,
+        account_number: str | None,
+        request: dict[str, Any],
+        response: dict[str, Any],
+        dry_run: bool = True,
+        broker_order_id: int | None = None,
+    ) -> str:
+        audit_id = str(uuid.uuid4())
+        self.conn.execute(
+            """
+            INSERT INTO audit_log (
+                id, ts, actor, action, account_number, request_json, response_json,
+                dry_run, broker_order_id
+            ) VALUES (?,?,?,?,?,?,?,?,?)
+            """,
+            (
+                audit_id,
+                datetime.now(timezone.utc).isoformat(),
+                actor,
+                action,
+                account_number,
+                _dumps(request),
+                _dumps(response),
+                int(dry_run),
+                broker_order_id,
+            ),
+        )
+        self.conn.commit()
+        return audit_id
+
+    def list_audit(self) -> list[dict[str, Any]]:
+        return [
+            {
+                "id": row["id"],
+                "ts": row["ts"],
+                "actor": row["actor"],
+                "action": row["action"],
+                "account_number": row["account_number"],
+                "request": json.loads(row["request_json"] or "{}"),
+                "response": json.loads(row["response_json"] or "{}"),
+                "dry_run": bool(row["dry_run"]),
+                "broker_order_id": row["broker_order_id"],
+            }
+            for row in self.conn.execute("SELECT * FROM audit_log ORDER BY ts DESC")
+        ]
 
     def _position(self, row: Any) -> PositionRow:
         return PositionRow(

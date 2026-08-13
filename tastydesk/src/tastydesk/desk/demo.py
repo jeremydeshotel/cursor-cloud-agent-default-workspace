@@ -14,9 +14,15 @@ from tastydesk.db.models import (
     TransactionRow,
 )
 from tastydesk.db.store import BookStore
-from tastydesk.occ import parse_occ
+from tastydesk.occ import format_occ, parse_occ
 
 ACCOUNT = "DEMO0001"
+
+
+def challenged_put_symbol() -> str:
+    """QQQ short put with DTE ~15 so Phase 2 roll/DTE alerts have a fixture."""
+    expiration = date.today() + timedelta(days=15)
+    return format_occ("QQQ", expiration, "P", Decimal("470"))
 
 
 def _ts(year: int, month: int, day: int, hour: int = 15) -> datetime:
@@ -137,6 +143,22 @@ def demo_transactions() -> list[TransactionRow]:
             price=Decimal("2.50"),
             order_id=7001,
         ),
+        TransactionRow(
+            id=401,
+            account_number=ACCOUNT,
+            executed_at=_ts(2026, 8, 1),
+            transaction_type="Trade",
+            transaction_sub_type="Trade",
+            description="Sold QQQ challenged put",
+            net_value=Decimal("420"),
+            symbol=challenged_put_symbol(),
+            instrument_type="Equity Option",
+            underlying_symbol="QQQ",
+            action="Sell to Open",
+            quantity=Decimal("1"),
+            price=Decimal("4.20"),
+            order_id=6001,
+        ),
     ]
 
 
@@ -237,6 +259,24 @@ def demo_positions() -> list[PositionRow]:
             created_at=_ts(2026, 8, 4),
             updated_at=now,
         ),
+        PositionRow(
+            account_number=ACCOUNT,
+            symbol=challenged_put_symbol(),
+            instrument_type="Equity Option",
+            underlying_symbol="QQQ",
+            quantity=Decimal("1"),
+            quantity_direction="Short",
+            average_open_price=Decimal("4.20"),
+            close_price=Decimal("6.10"),
+            mark=Decimal("6.10"),
+            mark_price=Decimal("6.10"),
+            multiplier=Decimal("100"),
+            cost_effect="Credit",
+            realized_day_gain=Decimal("0"),
+            realized_today=Decimal("0"),
+            created_at=_ts(2026, 8, 1),
+            updated_at=now,
+        ),
     ]
 
 
@@ -246,7 +286,9 @@ def seed_demo(store: BookStore, roll_gap_days: int = 3) -> int:
         _meta("AAPL  260904P00185000"),
         _meta("MSFT  260918C00420000"),
         _meta("NVDA  260911P00100000"),
+        _meta(challenged_put_symbol()),
     ]
+    qqq = challenged_put_symbol()
     greeks = [
         GreeksRow(
             symbol="AAPL  260904P00185000",
@@ -281,14 +323,27 @@ def seed_demo(store: BookStore, roll_gap_days: int = 3) -> int:
             volatility=Decimal("0.41"),
             price=Decimal("2.05"),
         ),
+        GreeksRow(
+            symbol=qqq,
+            streamer_symbol=".QQQchallengedP470",
+            delta=Decimal("-0.42"),
+            gamma=Decimal("0.02"),
+            theta=Decimal("-0.08"),
+            vega=Decimal("0.16"),
+            rho=Decimal("-0.05"),
+            volatility=Decimal("0.24"),
+            price=Decimal("6.10"),
+        ),
     ]
     quotes = [
         QuoteRow(symbol="AAPL  260904P00185000", bid=Decimal("0.93"), ask=Decimal("0.97"), mark=Decimal("0.95")),
         QuoteRow(symbol="MSFT  260918C00420000", bid=Decimal("1.18"), ask=Decimal("1.22"), mark=Decimal("1.20")),
         QuoteRow(symbol="NVDA  260911P00100000", bid=Decimal("2.00"), ask=Decimal("2.10"), mark=Decimal("2.05")),
+        QuoteRow(symbol=qqq, bid=Decimal("6.00"), ask=Decimal("6.20"), mark=Decimal("6.10")),
         QuoteRow(symbol="AAPL", bid=Decimal("198"), ask=Decimal("198.2"), mark=Decimal("198.1")),
         QuoteRow(symbol="MSFT", bid=Decimal("411.8"), ask=Decimal("412.2"), mark=Decimal("412")),
         QuoteRow(symbol="NVDA", bid=Decimal("108"), ask=Decimal("108.3"), mark=Decimal("108.15")),
+        QuoteRow(symbol="QQQ", bid=Decimal("468"), ask=Decimal("468.4"), mark=Decimal("468.2")),
     ]
     metrics = [
         MetricsRow(
@@ -318,6 +373,15 @@ def seed_demo(store: BookStore, roll_gap_days: int = 3) -> int:
             earnings_expected_report_date=date.today() + timedelta(days=50),
             dividend_ex_date=None,
         ),
+        MetricsRow(
+            symbol="QQQ",
+            tw_implied_volatility_index_rank=Decimal("0.36"),
+            implied_volatility_percentile="0.40",
+            liquidity_rating=4,
+            beta=Decimal("1.2"),
+            earnings_expected_report_date=date.today() + timedelta(days=60),
+            dividend_ex_date=None,
+        ),
     ]
     balance = BalanceRow(
         account_number=ACCOUNT,
@@ -343,6 +407,7 @@ def seed_demo(store: BookStore, roll_gap_days: int = 3) -> int:
         ("AAPL", Decimal("4200"), Decimal("4200"), {}),
         ("MSFT", Decimal("8000"), Decimal("8000"), {}),
         ("NVDA", Decimal("12000"), Decimal("12000"), {}),
+        ("QQQ", Decimal("4800"), Decimal("4800"), {}),
     ]
     return store.replace_book(
         account_number=ACCOUNT,
